@@ -3,8 +3,9 @@
 git pull --rebase
 ./1-fetch-zwift-data.py
 ./2-get-completed-routes.py
-./3-build-csv.py
+# 3-build-csv.py reads ride-history-*.json, so build it first.
 ./4-build-ride-history.py
+./3-build-csv.py
 git add .
 git commit -m "update events & completed routes"
 git push origin HEAD

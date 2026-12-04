@@ -8,6 +8,7 @@ import unicodedata
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from shared import is_interesting
+from event_needs import EVENT_NEEDS, MANUAL_COMPLETIONS
 
 CET = ZoneInfo('Europe/Paris')
 
@@ -69,6 +70,53 @@ def recent_event_count(route_name, days=90):
         if datetime.fromisoformat(e['eventStart'].replace('Z', '+00:00')) >= cutoff
     )
 
+def load_ride_history(rider):
+    try:
+        with open(f'ride-history-{rider}.json') as f:
+            return [ride for day in json.load(f) for ride in day['rides']]
+    except FileNotFoundError:
+        return []
+
+route_by_name = {r['name']: r for r in game['ROUTES']['ROUTE']}
+
+def completed_in_window(need, rides):
+    """True if a ride in the window finished need['route'].
+
+    A ride counts if Zwift logged the route-completion moment, or if it was a
+    group ride on the route that Zwift marked as completed (a late join within
+    the first 30 minutes still counts). Zwift skips the moment when the rider
+    already has the badge, so a ride on the route at least as long as the
+    route also counts (with 3% slack, since the history stores distances
+    rounded to 0.1 km).
+    """
+    route_km = float(route_by_name.get(need['route'], {}).get('distanceInMeters', 0)) / 1000
+    for ride in rides:
+        if ride.get('routeName') != need['route'] or 'startTime' not in ride:
+            continue
+        start = datetime.fromisoformat(ride['startTime'].replace('Z', '+00:00'))
+        if not need['start'] <= start < need['end']:
+            continue
+        got_moment = any(m['type'] == 'route' and m['text'] == need['route'] for m in ride.get('notableMoments', []))
+        if got_moment or ride.get('eventCompleted') or (route_km and ride.get('distanceKm', 0) >= 0.97 * route_km):
+            return True
+    return False
+
+def open_event_needs(rider):
+    manual = MANUAL_COMPLETIONS.get(rider, set())
+    rides = load_ride_history(rider)
+    return [
+        need for need in EVENT_NEEDS
+        if (need['event'], need['route']) not in manual and not completed_in_window(need, rides)
+    ]
+
+def event_need_for(event, route_name, needs):
+    """Name of the challenge this planned ride counts for, or ''."""
+    start = datetime.fromisoformat(event.get('eventStart', '').replace('Z', '+00:00'))
+    return ' + '.join(
+        need['event'] for need in needs
+        if need['route'] == route_name and need['start'] <= start < need['end']
+    )
+
 all_completed_by_rider = {rider: set(routes) for rider, routes in completed_by_rider.items()}
 
 def canonical_route_name(route_name):
@@ -90,7 +138,7 @@ EVENT_TYPE_LABELS = {
 
 FIELDS = ['start', 'eventName', 'routeName', 'routeLength', 'routeElevation', 'routeBadge', 'eventType',
           'routeMap', 'duration', 'length', 'elevPerKm', 'events3M', 'events6M', 'laps', 'ruleSet', 'routeUrl',
-          'eventOnly', 'xp', 'hasRouteBadge']
+          'eventOnly', 'xp', 'hasRouteBadge', 'eventNeed']
 
 # note that "Repack Rush" is a very special route that you can get an achievement for even though it doesn't really
 # have a normal route badge. Also there is a special case for "Handful of Gravel" vs "Handful of Gravel (cycling)".
@@ -124,6 +172,9 @@ for rider in RIDERS:
     all_completed = all_completed_by_rider[rider]
     out_dir = os.path.join('site', rider)
     os.makedirs(out_dir, exist_ok=True)
+
+    needs = open_event_needs(rider)
+    print(f'{rider}: {len(needs)} open event needs')
 
     rows_written = 0
     with open(os.path.join(out_dir, 'upcoming-banded.csv'), 'w', newline='') as f:
@@ -163,6 +214,7 @@ for rider in RIDERS:
                 'yes' if route.get('eventOnly') == '1' else '',
                 route.get('xp', ''),
                 'yes' if has_route_badge(route) else '',
+                event_need_for(event, route_name, needs),
             ])
             rows_written += 1
 

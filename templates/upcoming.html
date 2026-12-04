@@ -49,11 +49,11 @@
       }
       td:nth-child(4),
       td:nth-child(5),
-      td:nth-child(9),
       td:nth-child(10),
       td:nth-child(11),
       td:nth-child(12),
-      td:nth-child(15) {
+      td:nth-child(13),
+      td:nth-child(16) {
         text-align: right;
       }
       .filters {
@@ -100,7 +100,7 @@
         <label><input type="radio" name="date" value="tomorrow" /> Tomorrow</label>
       </div>
       <div class="filter-row">
-        <label><input type="checkbox" id="neededOnly" /> Needed route badges only</label>
+        <label><input type="checkbox" id="neededOnly" /> Needed route badges/events only</label>
       </div>
       <div class="filter-row">
         <label><input type="checkbox" id="convenientOnly" /> Include convenient start times only</label>
@@ -119,6 +119,7 @@
             <th data-sort="route-length">rtLen</th>
             <th data-sort="elevation">rtElev</th>
             <th data-sort="route-badge">badge</th>
+            <th data-sort="event-need" title="Needed for an event challenge (Power Play, Zwiftmas, ...)">eNEED</th>
             <th data-sort="event-type">type</th>
             <th data-sort="route-map">world</th>
             <th data-sort="duration">duration</th>
@@ -267,6 +268,7 @@
         "route-length": [3, true],
         elevation: [4, true],
         "route-badge": [5, false],
+        "event-need": [19, false],
         "event-type": [6, false],
         "route-map": [7, false],
         duration: [8, true],
@@ -305,7 +307,9 @@
         const convenientOnly = convenientOnlyCheckbox.checked
         const excludeWorkouts = excludeWorkoutsCheckbox.checked
         let rows = allRows.filter((fields) => !filterDate || fields[0].startsWith(filterDate))
-        if (neededOnly) rows = rows.filter((fields) => fields[5] === "NEED")
+        // fields[19] (eventNeed) names the event challenge (Power Play, Zwiftmas, ...)
+        // this ride counts toward; it is needed even if the route badge is not.
+        if (neededOnly) rows = rows.filter((fields) => fields[5] === "NEED" || fields[19])
         if (convenientOnly)
           rows = rows.filter((fields) => {
             const hour = parseInt(new Date(fields[0].replace(" ", "T") + ":00").toLocaleString("sv", { timeZone: "Europe/Stockholm", hour: "2-digit", hour12: false }))
@@ -329,6 +333,7 @@
           fields.forEach((f, i) => {
             if (i === 14) return // ruleSet — hidden
             if (i === 15) return // routeUrl — hidden, used as link only
+            if (i === 19) return // eventNeed — rendered right after the badge column
             const td = document.createElement("td")
             if (i === 0) {
               td.textContent = formatStart(f)
@@ -347,6 +352,15 @@
               td.textContent = f
             }
             tr.appendChild(td)
+            if (i === 5) {
+              // eNEED column: fields[19] names the event challenge(s) this ride counts toward.
+              const eNeed = document.createElement("td")
+              if (fields[19]) {
+                eNeed.textContent = "NEED"
+                eNeed.title = `Needed for ${fields[19]}`
+              }
+              tr.appendChild(eNeed)
+            }
           })
           fragment.appendChild(tr)
         })

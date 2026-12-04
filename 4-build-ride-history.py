@@ -194,6 +194,9 @@ def build_ride_history(activities):
         # Extract event name if it's an event
         event_info = activity.get('activityDetailsJson', {}).get('eventInfo')
         event_name = event_info.get('name') if event_info else None
+        # Zwift sets percentageCompleted to 1 once the event counts as
+        # finished, which also happens after a late join.
+        event_completed = bool(event_info) and (activity.get('activityDetailsJson', {}).get('percentageCompleted') or 0) >= 1
 
         # Extract route name
         route_name = get_route_from_activity(activity)
@@ -224,13 +227,16 @@ def build_ride_history(activities):
 
         # Add to daily history
         daily_history[date_key].append({
+            'startTime': dt.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
             'eventName': event_name,
+            'eventCompleted': event_completed,
             'routeName': route_name,
             'routeUrl': route_url(route_name),
             'routeLengthKm': route_length_km,
             'routeElevationM': route_elevation_m,
             'timeBiked': time_biked,
             'timeBikedSeconds': moving_time_ms // 1000,
+            'distanceKm': round(float(activity.get('distanceInMeters') or 0) / 1000, 1),
             'notableMoments': notable_moments
         })
 
