@@ -18,24 +18,8 @@ def _utc(s):
     return datetime.fromisoformat(s).replace(tzinfo=timezone.utc)
 
 
+# The events page (site/events.html) lists events in this order.
 EVENT_NEEDS = []
-
-# Power Play, https://zwiftinsider.com/power-play/ . Each stage opens at
-# 17:00 UTC on its start date. Make-up week ends 16:00 UTC on Dec 21.
-POWER_PLAY_END = _utc('2026-12-21T16:00')
-for route, start in [
-    ('Watts the Limit',          '2026-11-16'),
-    ('Sacré Trois!',             '2026-11-23'),
-    ('Hilltop Hustle',           '2026-11-30'),
-    ('4 x 4 Min Lightning Laps', '2026-12-07'),
-]:
-    EVENT_NEEDS.append({
-        'event': 'Power Play',
-        'label': 'power',  # shown in the eNEED column
-        'route': route,
-        'start': _utc(start + 'T17:00'),
-        'end': POWER_PLAY_END,
-    })
 
 # 24 Days of Zwiftmas, https://zwiftinsider.com/24-days-of-zwiftmas/ . Day N's
 # route unlocks Dec N at 8am PST (16:00 UTC = 17:00 CET), and only rides on
@@ -74,6 +58,23 @@ for day, route in enumerate([
         'route': route,
         'start': ZWIFTMAS_FIRST_UNLOCK + timedelta(days=day),
         'end': ZWIFTMAS_END,
+    })
+
+# Power Play, https://zwiftinsider.com/power-play/ . Each stage opens at
+# 17:00 UTC on its start date. Make-up week ends 16:00 UTC on Dec 21.
+POWER_PLAY_END = _utc('2026-12-21T16:00')
+for route, start in [
+    ('Watts the Limit',          '2026-11-16'),
+    ('Sacré Trois!',             '2026-11-23'),
+    ('Hilltop Hustle',           '2026-11-30'),
+    ('4 x 4 Min Lightning Laps', '2026-12-07'),
+]:
+    EVENT_NEEDS.append({
+        'event': 'Power Play',
+        'label': 'power',  # shown in the eNEED column
+        'route': route,
+        'start': _utc(start + 'T17:00'),
+        'end': POWER_PLAY_END,
     })
 
 # rider -> set of (event, route) completed within the window that the ride
