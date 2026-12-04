@@ -104,7 +104,9 @@
         return e
       }
 
-      fetch("event-needs.json")
+      // GitHub Pages serves this with max-age=600 and a normal reload does not
+      // revalidate fetch() subresources, so force a (cheap, ETag-based) revalidation.
+      fetch("event-needs.json", { cache: "no-cache" })
         .then((r) => r.json())
         .then(({ riders, events }) => {
           const now = new Date()
