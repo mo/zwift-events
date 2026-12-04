@@ -79,8 +79,8 @@ def load_ride_history(rider):
 
 route_by_name = {r['name']: r for r in game['ROUTES']['ROUTE']}
 
-def completed_in_window(need, rides):
-    """True if a ride in the window finished need['route'].
+def completion_time(need, rides):
+    """startTime of the first ride in the window that finished need['route'], or None.
 
     A ride counts if Zwift logged the route-completion moment, or if it was a
     group ride on the route that Zwift marked as completed (a late join within
@@ -90,7 +90,7 @@ def completed_in_window(need, rides):
     rounded to 0.1 km).
     """
     route_km = float(route_by_name.get(need['route'], {}).get('distanceInMeters', 0)) / 1000
-    for ride in rides:
+    for ride in sorted(rides, key=lambda r: r.get('startTime', '')):
         if ride.get('routeName') != need['route'] or 'startTime' not in ride:
             continue
         start = datetime.fromisoformat(ride['startTime'].replace('Z', '+00:00'))
@@ -98,16 +98,49 @@ def completed_in_window(need, rides):
             continue
         got_moment = any(m['type'] == 'route' and m['text'] == need['route'] for m in ride.get('notableMoments', []))
         if got_moment or ride.get('eventCompleted') or (route_km and ride.get('distanceKm', 0) >= 0.97 * route_km):
-            return True
-    return False
+            return ride['startTime']
+    return None
 
-def open_event_needs(rider):
+def event_completions(rider):
+    """(event, route) -> completion startTime, or 'manual', for each completed need."""
     manual = MANUAL_COMPLETIONS.get(rider, set())
     rides = load_ride_history(rider)
-    return [
-        need for need in EVENT_NEEDS
-        if (need['event'], need['route']) not in manual and not completed_in_window(need, rides)
-    ]
+    completions = {}
+    for need in EVENT_NEEDS:
+        key = (need['event'], need['route'])
+        done = 'manual' if key in manual else completion_time(need, rides)
+        if done:
+            completions[key] = done
+    return completions
+
+completions_by_rider = {rider: event_completions(rider) for rider in RIDERS}
+
+def open_event_needs(rider):
+    done = completions_by_rider[rider]
+    return [need for need in EVENT_NEEDS if (need['event'], need['route']) not in done]
+
+def iso_utc(dt):
+    return dt.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+def write_event_needs_json(path):
+    """Per-event route list with each rider's completion, for site/events.html."""
+    events_out = {}
+    for need in EVENT_NEEDS:
+        ev = events_out.setdefault(need['event'], {'event': need['event'], 'end': iso_utc(need['end']), 'routes': []})
+        ev['routes'].append({
+            'route': need['route'],
+            'url': route_url(need['route']),
+            'start': iso_utc(need['start']),
+            'completed': {
+                rider: completions_by_rider[rider].get((need['event'], need['route']))
+                for rider in RIDERS
+            },
+        })
+    with open(path, 'w') as f:
+        json.dump({'riders': RIDERS, 'events': list(events_out.values())}, f, indent=2, ensure_ascii=False)
+    print(f'Wrote {path}')
+
+write_event_needs_json(os.path.join('site', 'event-needs.json'))
 
 def event_need_for(event, route_name, needs):
     """eNEED label(s) of the challenges this planned ride counts for, or ''."""

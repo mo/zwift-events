@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <title>Zwift Events</title>
+    <link rel="stylesheet" href="shared.css" />
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 1rem;
+      }
+      .table-scroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        margin-bottom: 2rem;
+      }
+      table {
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid #ccc;
+        padding: 0.4rem 0.8rem;
+        text-align: left;
+        white-space: nowrap;
+      }
+      th {
+        background: #f0f0f0;
+      }
+      td a {
+        color: inherit;
+      }
+      td.num {
+        text-align: right;
+        color: #888;
+      }
+      td.done {
+        background: #e3f5e1;
+        color: #1b6b1b;
+      }
+      td.open {
+        background: #fdecea;
+        color: #a3261b;
+        font-weight: bold;
+      }
+      tr.locked td {
+        color: #aaa;
+      }
+      tr.locked td.status {
+        background: none;
+        font-weight: normal;
+      }
+      .event-meta {
+        color: #666;
+        margin: -0.5rem 0 0.75rem;
+      }
+      @media (max-width: 700px) {
+        body {
+          padding: 0.5rem;
+          font-size: 0.85rem;
+        }
+        th,
+        td {
+          padding: 0.3rem 0.5rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="rider-nav">
+      <a href="martin/">Martin</a>
+      <a href="nils/">Nils</a>
+      <a href="magnus/">Magnus</a>
+      <a href="events.html" class="events-link active">zwift events</a>
+    </nav>
+    <h1>Zwift Events</h1>
+    <p class="event-meta">
+      Challenge routes and who has completed them. Times are Swedish time. A route counts when it is ridden between
+      its unlock and the end of the event.
+    </p>
+    <div id="events"></div>
+
+    <script>
+      const RIDER_NAMES = { martin: "Martin", nils: "Nils", magnus: "Magnus" }
+
+      // "2026-12-04T16:00:00Z" -> "Fri 4 Dec 17:00" in Swedish time
+      function fmt(iso) {
+        return new Date(iso).toLocaleString("en-GB", {
+          timeZone: "Europe/Stockholm",
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      }
+
+      function el(tag, props = {}, children = []) {
+        const e = Object.assign(document.createElement(tag), props)
+        for (const c of [].concat(children)) e.append(c)
+        return e
+      }
+
+      fetch("event-needs.json")
+        .then((r) => r.json())
+        .then(({ riders, events }) => {
+          const now = new Date()
+          const root = document.getElementById("events")
+          // Current events first, finished ones last.
+          events.sort((a, b) => (new Date(a.end) < now) - (new Date(b.end) < now))
+          for (const ev of events) {
+            const ended = new Date(ev.end) < now
+            const unlocked = ev.routes.filter((r) => new Date(r.start) <= now)
+            const progress = riders
+              .map((rider) => {
+                const n = ev.routes.filter((r) => r.completed[rider]).length
+                return `${RIDER_NAMES[rider]} ${n}/${ev.routes.length}`
+              })
+              .join(" · ")
+            root.append(el("h2", { textContent: ev.event + (ended ? " (ended)" : "") }))
+            root.append(
+              el("p", {
+                className: "event-meta",
+                textContent: `${unlocked.length}/${ev.routes.length} routes unlocked · ends ${fmt(ev.end)} · ${progress}`,
+              }),
+            )
+
+            const headRow = el("tr", {}, [el("th", { textContent: "#" }), el("th", { textContent: "route" }), el("th", { textContent: "unlocks" })])
+            for (const rider of riders) headRow.append(el("th", { textContent: RIDER_NAMES[rider] }))
+
+            const tbody = el("tbody")
+            ev.routes.forEach((r, i) => {
+              const locked = new Date(r.start) > now
+              const tr = el("tr", { className: locked ? "locked" : "" }, [
+                el("td", { className: "num", textContent: i + 1 }),
+                el("td", {}, el("a", { href: r.url, target: "_blank", rel: "noopener", textContent: r.route })),
+                el("td", { textContent: fmt(r.start) }),
+              ])
+              for (const rider of riders) {
+                const done = r.completed[rider]
+                const td = el("td", { className: "status" })
+                if (done) {
+                  td.classList.add("done")
+                  td.textContent = done === "manual" ? "✓" : `✓ ${fmt(done)}`
+                } else if (!locked && !ended) {
+                  td.classList.add("open")
+                  td.textContent = "NEED"
+                } else if (locked) {
+                  td.textContent = "locked"
+                }
+                tr.append(td)
+              }
+              tbody.append(tr)
+            })
+            root.append(el("div", { className: "table-scroll" }, el("table", {}, [el("thead", {}, headRow), tbody])))
+          }
+        })
+    </script>
+  </body>
+</html>

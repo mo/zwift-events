@@ -31,6 +31,12 @@ if (riderNav) {
     if (rider === currentRider) a.classList.add("active")
     riderNav.appendChild(a)
   }
+  // Overview of the event challenges (Power Play, Zwiftmas, ...) for all riders.
+  const eventsLink = document.createElement("a")
+  eventsLink.href = "../events.html"
+  eventsLink.className = "events-link"
+  eventsLink.textContent = "zwift events"
+  riderNav.appendChild(eventsLink)
 }
 
 function syncRiderLinks() {

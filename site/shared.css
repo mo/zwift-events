@@ -16,3 +16,6 @@ nav a { text-decoration: none; color: #555; padding: 0.3rem 0.7rem; border-radiu
 nav a.active { background: #e0e0e0; color: #000; font-weight: bold; }
 nav a:hover:not(.active) { background: #f0f0f0; }
 nav.rider-nav { margin-bottom: 0.5rem; }
+nav a.events-link { margin-left: 3rem; border: 1px solid #c33; color: #c33; }
+nav a.events-link.active { background: #c33; color: #fff; }
+nav a.events-link:hover:not(.active) { background: #fdecea; }
