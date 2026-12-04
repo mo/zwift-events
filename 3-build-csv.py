@@ -110,10 +110,10 @@ def open_event_needs(rider):
     ]
 
 def event_need_for(event, route_name, needs):
-    """Name of the challenge this planned ride counts for, or ''."""
+    """eNEED label(s) of the challenges this planned ride counts for, or ''."""
     start = datetime.fromisoformat(event.get('eventStart', '').replace('Z', '+00:00'))
     return ' + '.join(
-        need['event'] for need in needs
+        need['label'] for need in needs
         if need['route'] == route_name and need['start'] <= start < need['end']
     )
 

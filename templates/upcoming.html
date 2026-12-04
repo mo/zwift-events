@@ -353,12 +353,9 @@
             }
             tr.appendChild(td)
             if (i === 5) {
-              // eNEED column: fields[19] names the event challenge(s) this ride counts toward.
+              // eNEED column: fields[19] labels the event challenge(s) this ride counts toward.
               const eNeed = document.createElement("td")
-              if (fields[19]) {
-                eNeed.textContent = "NEED"
-                eNeed.title = `Needed for ${fields[19]}`
-              }
+              eNeed.textContent = fields[19]
               tr.appendChild(eNeed)
             }
           })

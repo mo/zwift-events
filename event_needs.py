@@ -31,6 +31,7 @@ for route, start in [
 ]:
     EVENT_NEEDS.append({
         'event': 'Power Play',
+        'label': 'power',  # shown in the eNEED column
         'route': route,
         'start': _utc(start + 'T17:00'),
         'end': POWER_PLAY_END,
@@ -69,6 +70,7 @@ for day, route in enumerate([
 ]):
     EVENT_NEEDS.append({
         'event': 'Zwiftmas',
+        'label': 'zwiftmas',
         'route': route,
         'start': ZWIFTMAS_FIRST_UNLOCK + timedelta(days=day),
         'end': ZWIFTMAS_END,
