@@ -1,4 +1,5 @@
 #!/bin/bash
+set -e
 
 git pull --rebase
 ./1-fetch-zwift-data.py
@@ -7,14 +8,18 @@ git pull --rebase
 ./4-build-ride-history.py
 ./3-build-csv.py
 git add .
+if git diff --cached --quiet; then
+  echo "Nothing changed, nothing to publish."
+  exit 0
+fi
 git commit -m "update events & completed routes"
 git push origin HEAD
 
 SHA=$(git rev-parse HEAD)
 echo "Waiting for CI run for $SHA..."
 while true; do
-  RUN_ID=$(gh run list --commit "$SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty' 2>/dev/null)
+  RUN_ID=$(gh run list --commit "$SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty' 2>/dev/null || true)
   [ -n "$RUN_ID" ] && break
   sleep 2
 done
-gh run watch "$RUN_ID"
+gh run watch --exit-status "$RUN_ID"
