@@ -79,4 +79,7 @@ for route, start in [
 
 # rider -> set of (event, route) completed within the window that the ride
 # history does not show, e.g. {'martin': {('Zwiftmas', 'Tempus Fugit')}}.
-MANUAL_COMPLETIONS = {}
+MANUAL_COMPLETIONS = {
+    # Ridden 2026-12-04, but the ride history only shows 4.1 km of the route.
+    'nils': {('Zwiftmas', 'Tempus Fugit')},
+}
