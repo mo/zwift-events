@@ -80,6 +80,13 @@ for route, start in [
 # rider -> set of (event, route) completed within the window that the ride
 # history does not show, e.g. {'martin': {('Zwiftmas', 'Tempus Fugit')}}.
 MANUAL_COMPLETIONS = {
-    # Ridden 2026-12-04, but the ride history only shows 4.1 km of the route.
-    'nils': {('Zwiftmas', 'Tempus Fugit')},
+    'nils': {
+        # Ridden 2026-12-04, but the ride history only shows 4.1 km of the route.
+        ('Zwiftmas', 'Tempus Fugit'),
+        # Late join to a 70 min group workout on 2026-12-08. The GPS track
+        # crosses the finish line, which is all Zwiftmas needs, but Zwift
+        # logged no route moment and percentageCompleted 0 (the workout was
+        # left early).
+        ('Zwiftmas', 'Cobbled Climbs'),
+    },
 }
