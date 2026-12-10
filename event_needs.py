@@ -88,5 +88,9 @@ MANUAL_COMPLETIONS = {
         # logged no route moment and percentageCompleted 0 (the workout was
         # left early).
         ('Zwiftmas', 'Cobbled Climbs'),
+        # Ridden 2026-12-10 and Zwift unlocked the Zwiftmas socks on it, but
+        # the ride history shows only 11.6 of 12.8 km and no route moment
+        # (Nils already had the route badge, so none was awarded).
+        ('Zwiftmas', 'Beach Island Loop'),
     },
 }
