@@ -87,7 +87,8 @@ def completion_time(need, rides):
     the first 30 minutes still counts). Zwift skips the moment when the rider
     already has the badge, so a ride on the route at least as long as the
     route also counts (with 3% slack, since the history stores distances
-    rounded to 0.1 km).
+    rounded to 0.1 km). A Zwiftmas route also counts if Zwift unlocked a
+    Zwiftmas reward on the ride (rewards come for finishing Zwiftmas routes).
     """
     route_km = float(route_by_name.get(need['route'], {}).get('distanceInMeters', 0)) / 1000
     for ride in sorted(rides, key=lambda r: r.get('startTime', '')):
@@ -97,7 +98,9 @@ def completion_time(need, rides):
         if not need['start'] <= start < need['end']:
             continue
         got_moment = any(m['type'] == 'route' and m['text'] == need['route'] for m in ride.get('notableMoments', []))
-        if got_moment or ride.get('eventCompleted') or (route_km and ride.get('distanceKm', 0) >= 0.97 * route_km):
+        got_reward = need['event'] == 'Zwiftmas' and any(
+            m['type'] == 'unlock' and m['text'].startswith('Unlock: ZWIFTMAS') for m in ride.get('notableMoments', []))
+        if got_moment or got_reward or ride.get('eventCompleted') or (route_km and ride.get('distanceKm', 0) >= 0.97 * route_km):
             return ride['startTime']
     return None
 
